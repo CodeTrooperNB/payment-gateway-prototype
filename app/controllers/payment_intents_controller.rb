@@ -1,3 +1,5 @@
+require "digest"
+
 class PaymentIntentsController < ApplicationController
   protect_from_forgery with: :null_session, except: :payment_result
 
@@ -9,7 +11,17 @@ class PaymentIntentsController < ApplicationController
     metadata = params[:metadata] || {}
 
     idempotency_key = request.headers["Idempotency-Key"]
-    idempotency_key ||= IdempotencyKeyService.generate(user_id: customer_id || "guest", prefix: "payment_intent")
+    idempotency_key ||= fetch_or_generate_idempotency_key(
+      user_id: customer_id || "guest",
+      prefix: "payment_intent",
+      attrs: {
+        amount: amount,
+        currency: currency,
+        payment_method_id: payment_method_id,
+        metadata: metadata,
+        return_url: payment_result_payment_intents_url
+      }
+    )
 
     intent = StripePaymentService.create_payment_intent(
       amount: amount,
@@ -39,7 +51,16 @@ class PaymentIntentsController < ApplicationController
     metadata = params[:metadata] || {}
 
     idempotency_key = request.headers["Idempotency-Key"]
-    idempotency_key ||= IdempotencyKeyService.generate(user_id: customer_id || "guest", prefix: "payment_intent")
+    idempotency_key ||= fetch_or_generate_idempotency_key(
+      user_id: customer_id || "guest",
+      prefix: "payment_intent",
+      attrs: {
+        amount: amount,
+        currency: currency,
+        payment_method_types: payment_method_types,
+        metadata: metadata
+      }
+    )
 
     intent = StripePaymentService.create_payment_intent_for_express(
       amount: amount,
@@ -72,6 +93,35 @@ class PaymentIntentsController < ApplicationController
   rescue Stripe::StripeError => e
     Rails.logger.error("Error retrieving payment intent: #{e.message}")
     @error = e.message
+  end
+
+  private
+
+  def fetch_or_generate_idempotency_key(user_id:, prefix:, attrs:)
+    redis_key = redis_lookup_key(user_id: user_id, prefix: prefix, attrs: attrs)
+    stored = IdempotencyKeyService.fetch(redis_key)
+    return stored["idempotency_key"] if stored && stored["idempotency_key"].present?
+
+    generated = IdempotencyKeyService.generate(user_id: user_id, prefix: prefix)
+    IdempotencyKeyService.store(
+      key: redis_key,
+      payload: { idempotency_key: generated },
+      ttl: IdempotencyKeyService::DEFAULT_TTL
+    )
+    generated
+  end
+
+  def redis_lookup_key(user_id:, prefix:, attrs:)
+    normalized = normalize_attrs(attrs)
+    fingerprint = Digest::SHA256.hexdigest(normalized.to_json)
+    "#{prefix}:#{user_id}:#{fingerprint}"
+  end
+
+  def normalize_attrs(attrs)
+    attrs.keys.sort.each_with_object({}) do |key, memo|
+      value = attrs[key]
+      memo[key] = value.is_a?(Hash) ? normalize_attrs(value) : value
+    end
   end
 
 end
