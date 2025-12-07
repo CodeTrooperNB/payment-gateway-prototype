@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["status", "expressCheckout"]
+  static targets = ["status", "expressCheckout", "card", "cardSubmit"]
   static values = {
     publishableKey: String,
     amount: Number,
@@ -18,6 +18,7 @@ export default class extends Controller {
 
     this.stripe = window.Stripe(this.publishableKeyValue)
     this.mountExpressCheckout().then()
+    this.mountCard().then()
   }
 
   async mountExpressCheckout() {
@@ -71,6 +72,25 @@ export default class extends Controller {
     } catch (err) {
       console.error("Error mounting Express Checkout:", err)
       this.setStatus(`Setup error: ${err.message}`)
+    }
+  }
+
+  async mountCard() {
+    try {
+      if (!this.cardTarget) return
+      if (!this.elements) {
+        this.elements = this.stripe.elements({
+          mode: 'payment',
+          amount: this.amountValue,
+          currency: this.currencyValue,
+          paymentMethodCreation: 'manual'
+        })
+      }
+      this.cardElement = this.elements.create('card')
+      this.cardElement.mount(this.cardTarget)
+    } catch (err) {
+      console.error("Error mounting Card Element:", err)
+      this.setStatus(`Card setup error: ${err.message}`)
     }
   }
 
@@ -129,6 +149,60 @@ export default class extends Controller {
       const message = err?.message || "Payment failed"
       console.error("Express Checkout error:", err)
       this.setStatus(`Payment failed: ${message}`)
+    }
+  }
+
+  async handleCardSubmit() {
+    if (!this.cardElement) {
+      this.setStatus("Card form not ready")
+      return
+    }
+
+    try {
+      this.cardSubmitTarget?.setAttribute("disabled", "disabled")
+      this.setStatus("Processing card payment...")
+
+      const response = await fetch("/payment_intents/create_for_express", {
+        method: "POST",
+        headers: this.headers(),
+        body: JSON.stringify({
+          amount: this.amountValue,
+          currency: this.currencyValue,
+          payment_method_types: ['card']
+        })
+      })
+
+      const data = await response.json()
+      if (!response.ok) {
+        throw new Error(data.error || "Payment failed while creating intent")
+      }
+
+      const { paymentIntent, error } = await this.stripe.confirmCardPayment(
+        data.client_secret,
+        {
+          payment_method: {
+            card: this.cardElement
+          },
+          return_url: `${window.location.origin}/payment_intents/payment_result`
+        }
+      )
+
+      if (error) {
+        throw error
+      }
+
+      // Payment succeeded
+      this.setStatus("Payment succeeded!")
+
+      // Redirect to success page after short delay
+      setTimeout(() => {
+        window.location.href = `/payment_intents/payment_result?payment_intent=${paymentIntent.id}&redirect_status=succeeded`
+      }, 1500)
+
+    } catch (err) {
+      console.error("Card payment error:", err)
+      this.setStatus(`Payment failed: ${err?.message || "Unknown error"}`)
+      this.cardSubmitTarget?.removeAttribute("disabled")
     }
   }
 

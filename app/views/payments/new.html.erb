@@ -55,6 +55,50 @@
     .payment-card [data-payment-request-target="expressCheckout"] {
       margin-bottom: 16px;
     }
+    .divider {
+      display: flex;
+      align-items: center;
+      color: #9ca3af;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin: 16px 0;
+    }
+    .divider:before,
+    .divider:after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #e5e7eb;
+      margin: 0 8px;
+    }
+    .card-section {
+      margin-top: 8px;
+    }
+    .card-element {
+      padding: 12px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    .card-submit {
+      width: 100%;
+      background: #10b981;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .card-submit:disabled {
+      background: #6b7280;
+      cursor: not-allowed;
+    }
+    .card-submit:hover:not(:disabled) {
+      background: #0ea271;
+    }
     .payment-card .status {
       font-size: 14px;
       color: #6b7280;
@@ -97,6 +141,18 @@
     data-payment-request-country-value="US"
     data-payment-request-label-value="Sample order">
     <div data-payment-request-target="expressCheckout"></div>
+
+    <div class="divider">Or pay with card</div>
+    <div class="card-section">
+      <div class="card-element" data-payment-request-target="card"></div>
+      <button
+        class="card-submit"
+        data-action="click->payment-request#handleCardSubmit"
+        data-payment-request-target="cardSubmit">
+        Pay with card
+      </button>
+    </div>
+
     <p data-payment-request-target="status" class="status"></p>
   </div>
 
