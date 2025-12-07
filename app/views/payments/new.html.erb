@@ -1,0 +1,104 @@
+<% content_for :head do %>
+  <meta name="stripe-publishable-key" content="<%= ENV["STRIPE_PUBLISHABLE_KEY"] %>">
+  <style>
+    body {
+      background: #f3f4f6;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+    .payment-card {
+      max-width: 500px;
+      margin: 40px auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+      padding: 32px;
+    }
+    .brand-header {
+      text-align: center;
+      margin-bottom: 24px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid #f3f4f6;
+    }
+    .brand-logo {
+      margin-bottom: 8px;
+      justify-self: center;
+    }
+    .brand-logo img {
+      height: 40px;
+      width: auto;
+    }
+    .brand-tagline {
+      font-size: 12px;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .payment-card h1 {
+      font-size: 24px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin: 0 0 8px 0;
+    }
+    .payment-card .subtitle {
+      font-size: 14px;
+      color: #6b7280;
+      margin: 0 0 24px 0;
+    }
+    .payment-card .amount {
+      font-size: 36px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin: 0 0 32px 0;
+    }
+    .payment-card [data-payment-request-target="expressCheckout"] {
+      margin-bottom: 16px;
+    }
+    .payment-card .status {
+      font-size: 14px;
+      color: #6b7280;
+      text-align: center;
+      margin: 16px 0 0 0;
+      padding: 12px;
+      background: #f9fafb;
+      border-radius: 6px;
+    }
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 16px;
+      color: #3b82f6;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    .back-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+<% end %>
+
+<div class="payment-card">
+  <div class="brand-header">
+    <div class="brand-logo">
+      <%= image_tag "ablefy-green_black.svg", alt: "Ablefy.io" %>
+    </div>
+    <div class="brand-tagline">Secure Payment Processing</div>
+  </div>
+
+  <h1>Quick Checkout</h1>
+  <p class="subtitle">Pay securely with Apple Pay, Google Pay, or card</p>
+  <div class="amount">$5.00</div>
+  <div
+    data-controller="payment-request"
+    data-payment-request-publishable-key-value="<%= ENV["STRIPE_PUBLISHABLE_KEY"] %>"
+    data-payment-request-amount-value="500"
+    data-payment-request-currency-value="usd"
+    data-payment-request-country-value="US"
+    data-payment-request-label-value="Sample order">
+    <div data-payment-request-target="expressCheckout"></div>
+    <p data-payment-request-target="status" class="status"></p>
+  </div>
+
+  <%= link_to "← Back to Home", root_path, class: "back-link" %>
+</div>

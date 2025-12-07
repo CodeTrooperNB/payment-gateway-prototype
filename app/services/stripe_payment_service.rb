@@ -75,6 +75,39 @@ class StripePaymentService
     with_error_handling { Stripe::Subscription.cancel(subscription_id, params) }
   end
 
+  def self.create_payment_intent(amount:, currency:, payment_method_id:, customer_id: nil, idempotency_key: nil, metadata: {}, return_url: nil)
+    params = {
+      amount: amount,
+      currency: currency,
+      payment_method: payment_method_id,
+      confirm: true,
+      automatic_payment_methods: {
+        enabled: true,
+        allow_redirects: "never",
+      },
+      metadata: metadata
+    }
+    params[:customer] = customer_id if customer_id
+
+    request_options = idempotency_key ? { idempotency_key: idempotency_key } : {}
+
+    with_error_handling { Stripe::PaymentIntent.create(params, request_options) }
+  end
+
+  def self.create_payment_intent_for_express(amount:, currency:, payment_method_types: ['card'], customer_id: nil, idempotency_key: nil, metadata: {})
+    params = {
+      amount: amount,
+      currency: currency,
+      automatic_payment_methods: { enabled: true },
+      metadata: metadata,
+    }
+    params[:customer] = customer_id if customer_id
+
+    request_options = idempotency_key ? { idempotency_key: idempotency_key } : {}
+
+    with_error_handling { Stripe::PaymentIntent.create(params, request_options) }
+  end
+
   def self.with_error_handling
     yield
   rescue Stripe::StripeError => e

@@ -13,4 +13,14 @@ Rails.application.routes.draw do
   # root "posts#index"
 
   post "stripe/webhooks", to: "stripe_webhooks#create"
+  resources :payment_intents, only: :create do
+    collection do
+      get :payment_result
+      post :payment_result
+      post :create_for_express
+    end
+  end
+  resources :payments, only: :new
+
+  root to: "home#index"
 end
