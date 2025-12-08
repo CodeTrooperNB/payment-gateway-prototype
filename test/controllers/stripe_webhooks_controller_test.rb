@@ -4,7 +4,15 @@ require "minitest/mock"
 
 class StripeWebhooksControllerTest < ActionDispatch::IntegrationTest
   setup do
-    @event_data = OpenStruct.new(object: { id: "obj_123" })
+    payment_intent = OpenStruct.new(
+      id: "pi_123",
+      amount: 1000,
+      currency: "usd",
+      status: "succeeded",
+      customer: "cus_123",
+      metadata: {}
+    )
+    @event_data = OpenStruct.new(object: payment_intent)
   end
 
   test "returns success for valid webhook" do

@@ -21,7 +21,7 @@ class StripePaymentServiceTest < ActiveSupport::TestCase
     stripe_error.instance_variable_set(:@code, "card_declined")
     stripe_error.instance_variable_set(:@http_status, 402)
 
-    Stripe::Charge.stub :create, ->(_opts) { raise stripe_error } do
+    Stripe::Charge.stub :create, ->(_opts, _req_opts = {}) { raise stripe_error } do
       error = assert_raises(StripePaymentService::Error) do
         StripePaymentService.create_charge(1_000, "usd", "pm_123")
       end

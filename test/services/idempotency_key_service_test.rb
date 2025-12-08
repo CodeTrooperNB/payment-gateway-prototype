@@ -24,12 +24,12 @@ class IdempotencyKeyServiceTest < ActiveSupport::TestCase
     end.new
 
     previous_redis = defined?($redis) ? $redis : nil
-    previous_const = Object.const_defined?(:REDIS) ? REDIS : :__undefined_const
+    previous_const = Object.const_defined?(:REDIS) ? Object.const_get(:REDIS) : :__undefined_const
 
     Object.send(:remove_const, :REDIS) if Object.const_defined?(:REDIS)
 
     $redis = fake_redis
-    Object.const_set(:REDIS, fake_redis)
+    Object.const_set(:REDIS, fake_redis) unless Object.const_defined?(:REDIS)
 
     key = "payment:1:uuid"
     payload = { amount: 1000 }
@@ -41,16 +41,15 @@ class IdempotencyKeyServiceTest < ActiveSupport::TestCase
     assert_equal({ "amount" => 1000 }, IdempotencyKeyService.fetch(key))
   ensure
     $redis = previous_redis if defined?(previous_redis)
-    if previous_const == :__undefined_const
-      Object.send(:remove_const, :REDIS) if Object.const_defined?(:REDIS)
-    else
-      Object.const_set(:REDIS, previous_const)
+    Object.send(:remove_const, :REDIS) if Object.const_defined?(:REDIS)
+    if previous_const != :__undefined_const
+      Object.const_set(:REDIS, previous_const) unless Object.const_defined?(:REDIS)
     end
   end
 
   test "returns false when redis is unavailable" do
     previous_redis = defined?($redis) ? $redis : nil
-    previous_const = Object.const_defined?(:REDIS) ? REDIS : :__undefined_const
+    previous_const = Object.const_defined?(:REDIS) ? Object.const_get(:REDIS) : :__undefined_const
 
     $redis = nil
     Object.send(:remove_const, :REDIS) if Object.const_defined?(:REDIS)
@@ -59,10 +58,9 @@ class IdempotencyKeyServiceTest < ActiveSupport::TestCase
     assert_equal false, result
   ensure
     $redis = previous_redis if defined?(previous_redis)
-    if previous_const == :__undefined_const
-      Object.send(:remove_const, :REDIS) if Object.const_defined?(:REDIS)
-    else
-      Object.const_set(:REDIS, previous_const)
+    Object.send(:remove_const, :REDIS) if Object.const_defined?(:REDIS)
+    if previous_const != :__undefined_const
+      Object.const_set(:REDIS, previous_const) unless Object.const_defined?(:REDIS)
     end
   end
 end

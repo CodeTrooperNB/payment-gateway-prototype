@@ -1,5 +1,37 @@
 import { Controller } from "@hotwired/stimulus"
 
+/**
+ * Stimulus controller for Stripe payment integration
+ *
+ * Manages both Express Checkout (Apple Pay, Google Pay, Link) and traditional
+ * card payments using Stripe Elements. Handles payment intent creation,
+ * confirmation, and redirects to result page.
+ *
+ * Targets:
+ *   - status: Element to display payment status messages
+ *   - expressCheckout: Container for Express Checkout Element
+ *   - card: Container for Card Element
+ *   - cardSubmit: Button to submit card payment
+ *
+ * Values:
+ *   - publishableKey: Stripe publishable key
+ *   - amount: Payment amount in cents
+ *   - currency: Three-letter ISO currency code (e.g., "usd")
+ *   - country: Country code (unused, kept for compatibility)
+ *   - label: Payment label (unused, kept for compatibility)
+ *
+ * Usage in HTML:
+ *   <div data-controller="payment-request"
+ *        data-payment-request-publishable-key-value="pk_test_..."
+ *        data-payment-request-amount-value="1000"
+ *        data-payment-request-currency-value="usd">
+ *     <div data-payment-request-target="status"></div>
+ *     <div data-payment-request-target="expressCheckout"></div>
+ *     <div data-payment-request-target="card"></div>
+ *     <button data-payment-request-target="cardSubmit"
+ *             data-action="click->payment-request#handleCardSubmit">Pay</button>
+ *   </div>
+ */
 export default class extends Controller {
   static targets = ["status", "expressCheckout", "card", "cardSubmit"]
   static values = {
@@ -10,6 +42,10 @@ export default class extends Controller {
     label: String
   }
 
+  /**
+   * Lifecycle method called when controller connects to the DOM
+   * Initializes Stripe.js and mounts payment elements
+   */
   connect() {
     if (!window.Stripe || !this.publishableKeyValue) {
       this.setStatus("Stripe.js or publishable key missing")
@@ -21,6 +57,16 @@ export default class extends Controller {
     this.mountCard().then()
   }
 
+  /**
+   * Mounts the Express Checkout Element for Apple Pay, Google Pay, and Link
+   *
+   * Sets up event handlers for:
+   *   - ready: Checks if express methods are available
+   *   - click: Configures checkout options
+   *   - confirm: Handles payment confirmation
+   *
+   * @async
+   */
   async mountExpressCheckout() {
     try {
       // Create Elements instance with mode set to payment
@@ -75,6 +121,14 @@ export default class extends Controller {
     }
   }
 
+  /**
+   * Mounts the Card Element for traditional credit card payments
+   *
+   * Creates a Stripe Elements instance if not already created by
+   * mountExpressCheckout(), then mounts the card input field.
+   *
+   * @async
+   */
   async mountCard() {
     try {
       if (!this.cardTarget) return
@@ -94,6 +148,17 @@ export default class extends Controller {
     }
   }
 
+  /**
+   * Handles payment confirmation for Express Checkout
+   *
+   * Flow:
+   *   1. Creates payment intent on server
+   *   2. Confirms payment with Stripe using client-side SDK
+   *   3. Redirects to result page on success
+   *
+   * @async
+   * @param {Object} event - Express Checkout confirm event containing billing details
+   */
   async handlePaymentConfirm(event) {
     try {
       this.setStatus("Processing payment...")
@@ -152,6 +217,14 @@ export default class extends Controller {
     }
   }
 
+  /**
+   * Handles card payment submission
+   *
+   * Called when user clicks the card payment submit button.
+   * Creates payment intent, confirms with card details, and redirects.
+   *
+   * @async
+   */
   async handleCardSubmit() {
     if (!this.cardElement) {
       this.setStatus("Card form not ready")
@@ -206,6 +279,16 @@ export default class extends Controller {
     }
   }
 
+  /**
+   * Builds HTTP headers for API requests
+   *
+   * Includes:
+   *   - Content-Type: application/json
+   *   - X-CSRF-Token: Rails CSRF protection token
+   *   - Idempotency-Key: Client-generated UUID for request deduplication
+   *
+   * @returns {Object} Headers object for fetch requests
+   */
   headers() {
     const token = document.querySelector("meta[name=csrf-token]")?.content
     const headers = { "Content-Type": "application/json" }
@@ -214,12 +297,20 @@ export default class extends Controller {
     return headers
   }
 
+  /**
+   * Hides the Express Checkout button
+   * Called when express payment methods are unavailable
+   */
   hideButton() {
     if (this.hasExpressCheckoutTarget) {
       this.expressCheckoutTarget.style.display = "none"
     }
   }
 
+  /**
+   * Updates the status message displayed to the user
+   * @param {string} message - Status message to display
+   */
   setStatus(message) {
     if (this.hasStatusTarget) this.statusTarget.textContent = message
   }
