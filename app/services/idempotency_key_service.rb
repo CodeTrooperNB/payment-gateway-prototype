@@ -21,7 +21,7 @@
 #   # => { "idempotency_key" => "payment:123:550e8400..." }
 class IdempotencyKeyService
   # Default time-to-live for stored keys (24 hours)
-  DEFAULT_TTL = 24.hours
+  DEFAULT_TTL = 24.hours.to_i
 
   # Generates a unique idempotency key
   #
