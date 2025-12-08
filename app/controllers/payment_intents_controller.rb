@@ -102,13 +102,13 @@ class PaymentIntentsController < ApplicationController
     stored = IdempotencyKeyService.fetch(redis_key)
     return stored["idempotency_key"] if stored && stored["idempotency_key"].present?
 
-    generated = IdempotencyKeyService.generate(user_id: user_id, prefix: prefix)
+    # Use the redis_key itself as the idempotency key to ensure deterministic behavior
     IdempotencyKeyService.store(
       key: redis_key,
-      payload: { idempotency_key: generated },
+      payload: { idempotency_key: redis_key },
       ttl: IdempotencyKeyService::DEFAULT_TTL
     )
-    generated
+    redis_key
   end
 
   def redis_lookup_key(user_id:, prefix:, attrs:)
